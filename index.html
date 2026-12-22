@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Новогодний RPG-квест Никиты 🎄</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #0b1e3a 0%, #08142b 55%, #050a18 100%);
+    font-family: 'Segoe UI', 'Comic Sans MS', cursive, sans-serif;
+    color: #eaf4ff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* ================= HUD ================= */
+  .hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, rgba(5,10,24,0.92) 0%, rgba(5,10,24,0.4) 100%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border-bottom: 1px solid rgba(46,168,255,0.25);
+    gap: 8px;
+  }
+  .hud-progress {
+    font-size: 0.78em;
+    font-weight: bold;
+    color: #bfe6ff;
+    background: rgba(46,168,255,0.18);
+    border: 1px solid rgba(46,168,255,0.45);
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .inventory {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .inv-slot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.06);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    opacity: 0.35;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .inv-slot.filled {
+    opacity: 1;
+    border-color: #ffd700;
+    background: rgba(255, 215, 0, 0.2);
+    box-shadow: 0 0 12px rgba(255,215,0,0.7);
+    transform: scale(1.12);
+  }
+  .music-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(11, 30, 58, 0.8);
+    border: 2px solid #2ea8ff;
+    color: #fff;
+    font-size: 17px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .music-btn.playing {
+    border-color: #ffd700;
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.8);
+    animation: musicPulse 2s infinite;
+  }
+  @keyframes musicPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  /* ================= Стартовый экран ================= */
+  #start-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at top, #0b1e3a 0%, #050a18 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 25;
+    transition: opacity 0.75s ease, transform 0.75s ease;
+    padding: 20px;
+    text-align: center;
+  }
+  #start-screen.hidden {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+  .cover-img {
+    width: clamp(140px, 35vh, 205px);
+    height: clamp(140px, 35vh, 205px);
+    object-fit: cover;
+    border-radius: 22px;
+    border: 3px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 0 28px rgba(46, 168, 255, 0.8), 0 0 55px rgba(255, 215, 0, 0.4);
+    margin-bottom: 14px;
+    animation: floatCover 3s ease-in-out infinite;
+  }
+  @keyframes floatCover {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-7px) scale(1.02); }
+  }
+  #start-screen h1 {
+    font-size: 1.65em;
+    color: #bfe6ff;
+    text-shadow: 0 0 16px #2ea8ff, 0 0 36px #1e6fff;
+    margin: 0 0 8px;
+  }
+  #start-screen p {
+    color: #b7c9e6;
+    font-size: 0.95em;
+    margin: 0 0 22px;
+    max-width: 300px;
+  }
+  .start-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .press-hint {
+    font-size: 0.95em;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+    animation: hintBounce 1.2s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .press-hint.done {
+    color: #69f0ae;
+    text-shadow: 0 0 10px rgba(105, 240, 174, 0.8);
+    animation: none;
+    font-size: 0.88em;
+  }
+  @keyframes hintBounce {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(-6px) scale(1.05); }
+  }
+  .start-btn {
+    font-size: 1.12em;
+    padding: 14px 30px;
+    border-radius: 40px;
+    background: linear-gradient(135deg, #2ea8ff, #1e6fff);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 0 28px rgba(46,168,255,0.75);
+    animation: pulseBtn 1.8s infinite;
+    font-family: inherit;
+    margin: 0;
+  }
+  @keyframes pulseBtn {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 28px rgba(46,168,255,0.75); }
+    50% { transform: scale(1.05); box-shadow: 0 0 46px rgba(46,168,255,1); }
+  }
+
+  /* ================= Игровая сцена ================= */
+  .game-wrap {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 64px 12px 40px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .scene {
+    display: none;
+    animation: sceneIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .scene.active { display: block; }
+  @keyframes sceneIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Картинка-сцена с кликабельными зонами */
+  .scene-visual {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 2px solid rgba(46,168,255,0.55);
+    box-shadow: 0 8px 30px rgba(46,168,255,0.35);
+    background: #10233f;
+    margin-bottom: 12px;
+  }
+  .scene-visual img {
+    width: 100%;
+    display: block;
+    border-radius: 18px;
+  }
+  .scene-visual img.hidden { display: none; }
+
+  /* Кликабельная зона (hotspot) на картинке */
+  .hotspot {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle, rgba(255,215,0,0.35) 0%, rgba(255,215,0,0) 70%);
+    border: 2px dashed rgba(255, 215, 0, 0.75);
+    animation: hotspotPulse 1.8s infinite;
+    z-index: 4;
+  }
+  @keyframes hotspotPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+    50% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+  }
+  .hotspot.found {
+    background: radial-gradient(circle, rgba(105,240,174,0.55) 0%, rgba(105,240,174,0) 70%);
+    border-color: #69f0ae;
+    animation: none;
+  }
+  .hotspot.wrong {
+    animation: shakeSpot 0.4s;
+    border-color: #ff5252;
+  }
+  @keyframes shakeSpot {
+    0%, 100% { transform: translate(-50%, -50%); }
+    25% { transform: translate(calc(-50% - 8px), -50%); }
+    75% { transform: translate(calc(-50% + 8px), -50%); }
+  }
+
+  /* Подсказка-предметы под сценой */
+  .choice-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .choice-chip {
+    background: rgba(255,255,255,0.1);
+    border: 1.5px solid rgba(46,168,255,0.6);
+    color: #eaf4ff;
+    padding: 8px 14px;
+    border-radius: 22px;
+    font-size: 0.92em;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    margin: 0;
+    box-shadow: none;
+  }
+  .choice-chip:active { transform: scale(0.95); }
+  .choice-chip.correct {
+    background: rgba(105,240,174,0.25);
+    border-color: #69f0ae;
+    color: #b9ffdf;
+  }
+  .choice-chip.wrong-chip {
+    animation: shakeSpot 0.4s;
+    border-color: #ff5252;
+  }
+
+  /* ================= RPG Диалоговое окно ================= */
+  .dialogue-box {
+    background: linear-gradient(180deg, rgba(16, 35, 63, 0.97) 0%, rgba(8, 20, 43, 0.98) 100%);
+    border: 2px solid #2ea8ff;
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: 0 0 26px rgba(46,168,255,0.35);
+    position: relative;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+  .dialogue-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ff6b6b, #b71c1c);
+    border: 2px solid #ffd700;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    box-shadow: 0 0 12px rgba(255,215,0,0.6);
+    flex-shrink: 0;
+  }
+  .speaker-name {
+    font-weight: 800;
+    color: #ffd700;
+    font-size: 0.95em;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 8px rgba(255,215,0,0.5);
+  }
+  .dialogue-text {
+    font-size: 0.98em;
+    line-height: 1.48;
+    color: #eaf4ff;
+    min-height: 3.2em;
+  }
+  .dialogue-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .dialogue-arrow {
+    color: #ffd700;
+    font-size: 0.9em;
+    animation: arrowBlink 0.9s infinite;
+  }
+  @keyframes arrowBlink {
+    0%, 100% { opacity: 0.2; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(3px); }
+  }
+  .voice-btn {
+    background: linear-gradient(135deg, #26a69a, #00897b);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.82em;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(38,166,154,0.45);
+    font-family: inherit;
+    margin: 0;
+  }
+
+  /* ================= Замок с кодом ================= */
+  .lock-box {
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(46,168,255,0.45);
+    border-radius: 18px;
+    padding: 12px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .lock-title {
+    font-size: 0.88em;
+    font-weight: bold;
+    color: #9ed6ff;
+    margin-bottom: 8px;
+  }
+  .code-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .code-input {
+    width: 140px;
+    text-align: center;
+    font-size: 1.1em;
+    font-weight: bold;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 2px solid #2ea8ff;
+    background: #f2f9ff;
+    color: #10233f;
+    font-family: inherit;
+    outline: none;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+  .code-input:focus { box-shadow: 0 0 12px rgba(46,168,255,0.6); }
+  .code-input.success {
+    border-color: #26a69a;
+    background: #e0f2f1;
+    color: #00695c;
+  }
+  .code-input.error {
+    border-color: #e53935;
+    background: #ffebee;
+    animation: shakeSpot 0.4s;
+  }
+  .unlock-btn {
+    background: linear-gradient(135deg, #6a5acd, #9370db);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 10px 16px;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(106,90,205,0.45);
+    font-family: inherit;
+    margin: 0;
+  }
+  .code-msg {
+    margin-top: 8px;
+    font-size: 0.88em;
+    font-weight: bold;
+    min-height: 1.2em;
+    color: #ff8a80;
+  }
+  .code-msg.ok { color: #69f0ae; }
+
+  /* ================= Кнопки действий ================= */
+  .action-btn {
+    display: block;
+    width: 100%;
+    margin: 8px 0 0;
+    background: linear-gradient(135deg, #2ea8ff, #1e6fff);
+    color: #fff;
+    border: none;
+    border-radius: 30px;
+    padding: 13px 24px;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 16px rgba(46,168,255,0.45);
+    transition: transform 0.2s;
+    font-family: inherit;
+  }
+  .action-btn:active { transform: scale(0.97); }
+
+  /* ================= Финал ================= */
+  .final-box {
+    background: linear-gradient(135deg, #10233f, #1b3560);
+    border: 2px dashed #ffd700;
+    border-radius: 22px;
+    padding: 16px;
+    text-align: center;
+  }
+  .bday-wrap {
+    display: none;
+    margin: 14px 0 8px;
+    position: relative;
+  }
+  .bday-wrap.show { display: block; animation: bdayFadeIn 0.6s ease; }
+  @keyframes bdayFadeIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .bday-title {
+    font-size: 1.5em;
+    font-weight: 900;
+    line-height: 1.25;
+    background: linear-gradient(90deg, #2ea8ff, #ffd700, #1e6fff, #bfe6ff, #2ea8ff);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradientShift 4s linear infinite, titlePulse 1.8s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px rgba(46,168,255,0.85));
+  }
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
+  }
+  @keyframes titlePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  .bday-title span {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(16px) rotate(-6deg);
+    animation: letterPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes letterPop {
+    to { opacity: 1; transform: translateY(0) rotate(0deg); }
+  }
+  .secret {
+    display: none;
+    margin-top: 12px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 12px;
+    color: #ffd700;
+    font-weight: bold;
+    font-size: 1em;
+  }
+  .secret.show { display: block; animation: bdayFadeIn 0.6s ease; }
+
+  /* ================= Переход между локациями ================= */
+  .transition-curtain {
+    position: fixed;
+    inset: 0;
+    background: #050a18;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .transition-curtain.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .transition-spinner {
+    font-size: 42px;
+    animation: spinSnow 1.2s linear infinite;
+    margin-bottom: 10px;
+  }
+  @keyframes spinSnow {
+    to { transform: rotate(360deg); }
+  }
+  .transition-text {
+    color: #bfe6ff;
+    font-size: 1em;
+    font-weight: bold;
+    text-shadow: 0 0 12px #2ea8ff;
+  }
+
+  /* ================= Снег (2 слоя) ================= */
+  .snow-back, .snow-front, .heart-back, .heart-front {
+    position: fixed;
+    top: -40px;
+    pointer-events: none;
+    user-select: none;
+    animation: fallSnow linear infinite;
+    will-change: transform;
+    -webkit-transform: translate3d(0,0,0);
+  }
+  .snow-back {
+    z-index: 0;
+    color: rgba(255,255,255,0.5);
+    text-shadow: 0 0 4px rgba(255,255,255,0.4);
+  }
+  .snow-front {
+    z-index: 50;
+    color: rgba(255,255,255,0.92);
+    filter: blur(0.5px);
+    text-shadow: 0 0 8px rgba(255,255,255,0.8);
+  }
+  @keyframes fallSnow {
+    0% { transform: translate3d(0,0,0) rotate(0deg); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translate3d(var(--drift, 40px), 115vh, 0) rotate(360deg); opacity: 0; }
+  }
+  .heart-back { z-index: 0; opacity: 0.7; }
+  .heart-front { z-index: 50; }
+
+  .spark {
+    position: absolute;
+    font-size: 16px;
+    pointer-events: none;
+    animation: sparkFloat 1.6s ease-out forwards;
+    z-index: 45;
+  }
+  @keyframes sparkFloat {
+    0% { opacity: 1; transform: translate(0,0) scale(0.6); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.3); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= ФОНОВАЯ МУЗЫКА ================= -->
+<audio id="bg-music" src="audio/music.mp3" loop preload="auto"></audio>
+
+<!-- ================= HUD ================= -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="hud-progress" id="hudProgress">Шаг 1 / 5</div>
+  <div class="inventory">
+    <div class="inv-slot" id="inv1" title="Снежинка 1">❄</div>
+    <div class="inv-slot" id="inv2" title="Снежинка 2">❄</div>
+    <div class="inv-slot" id="inv3" title="Снежинка 3">❄</div>
+  </div>
+  <button id="musicBtn" class="music-btn" onclick="toggleMusic()">🔇</button>
+</div>
+
+<!-- ================= СТАРТОВЫЙ ЭКРАН ================= -->
+<div id="start-screen">
+  <img class="cover-img" src="img/cover.jpg" alt="Никита" onerror="tryJpeg(this)">
+  <h1>🎄 Для Никиты 🎄</h1>
+  <p>Пришло письмо от Деда Мороза. Готов помочь ему?</p>
+  <div class="start-action">
+    <button class="start-btn" id="startBtn" onclick="handleStartClick()">Привет!</button>
+    <span class="press-hint" id="pressHint">👈 Нажми меня</span>
+  </div>
+</div>
+
+<!-- ================= ИГРОВЫЕ СЦЕНЫ ================= -->
+<div class="game-wrap" id="gameWrap">
+
+  <!-- Шаг 1: Приветствие -->
+  <div class="scene" data-step="1">
+    <div class="scene-visual">
+      <img src="img/panel1.jpg" alt="Дед Мороз" onerror="tryJpeg(this)">
+    </div>
+    <div class="dialogue-box" id="dlg1" onclick="finishOrAdvanceDlg(1)">
+      <div class="dialogue-header">
+        <div class="avatar">🎅</div>
+        <div class="speaker-name">Дед Мороз</div>
+      </div>
+      <div class="dialogue-text" id="txt1"></div>
+      <div class="dialogue-footer">
+        <button class="voice-btn" onclick="event.stopPropagation(); speakCurrent(1)">🔊 Голос</button>
+        <div class="dialogue-arrow" id="arrow1">▼</div>
+      </div>
+    </div>
+    <button class="action-btn" onclick="nextScene(1)">Я готов! Дальше →</button>
+  </div>
+
+  <!-- Шаг 2: Испытание 1 (Свет) -->
+  <div class="scene" data-step="2">
+    <div class="scene-visual">
+      <img src="img/panel2.jpg" alt="Свет" onerror="tryJpeg(this)">
+      <div class="hotspot" style="left:64%; top:48%;" onclick="hitHotspot(this, 2, true)" title="Фонарик"></div>
+      <div class="hotspot" style="left:28%; top:62%;" onclick="hitHotspot(this, 2, false)" title="Шарф"></div>
+    </div>
+
+    <div class="choice-row">
+      <button class="choice-chip" onclick="chooseItem(this, 2, false)">🧣 Шарф</button>
+      <button class="choice-chip" onclick="chooseItem(this, 2, true)">🔦 Фонарик / Гирлянда</button>
+      <button class="choice-chip" onclick="chooseItem(this, 2, false)">🍊 Мандарин</button>
+    </div>
+
+    <div class="dialogue-box" id="dlg2" onclick="finishOrAdvanceDlg(2)">
+      <div class="dialogue-header">
+        <div class="avatar">🎅</div>
+        <div class="speaker-name">Дед Мороз</div>
+      </div>
+      <div class="dialogue-text" id="txt2"></div>
+      <div class="dialogue-footer">
+        <button class="voice-btn" onclick="event.stopPropagation(); speakCurrent(2)">🔊 Голос</button>
+        <div class="dialogue-arrow" id="arrow2">▼</div>
+      </div>
+    </div>
+
+    <div class="lock-box">
+      <div class="lock-title">🔒 Нашёл снежинку в комнате? Введи код:</div>
+      <div class="code-row">
+        <input type="text" class="code-input" id="code-2" placeholder="Код" autocomplete="off" onkeydown="if(event.key==='Enter') checkCode(2)">
+        <button class="unlock-btn" onclick="checkCode(2)">Открыть 🔓</button>
+      </div>
+      <div class="code-msg" id="msg-2"></div>
+    </div>
+  </div>
+
+  <!-- Шаг 3: Испытание 2 (Тепло) -->
+  <div class="scene" data-step="3">
+    <div class="scene-visual">
+      <img src="img/panel3.jpg" alt="Тепло" onerror="tryJpeg(this)">
+      <div class="hotspot" style="left:50%; top:55%;" onclick="hitHotspot(this, 3, true)" title="Шарф"></div>
+      <div class="hotspot" style="left:76%; top:38%;" onclick="hitHotspot(this, 3, false)" title="Фонарик"></div>
+    </div>
+
+    <div class="choice-row">
+      <button class="choice-chip" onclick="chooseItem(this, 3, false)">🔦 Фонарик</button>
+      <button class="choice-chip" onclick="chooseItem(this, 3, true)">🧣 Шарф / Варежки</button>
+      <button class="choice-chip" onclick="chooseItem(this, 3, false)">🍊 Мандарин</button>
+    </div>
+
+    <div class="dialogue-box" id="dlg3" onclick="finishOrAdvanceDlg(3)">
+      <div class="dialogue-header">
+        <div class="avatar">🎅</div>
+        <div class="speaker-name">Дед Мороз</div>
+      </div>
+      <div class="dialogue-text" id="txt3"></div>
+      <div class="dialogue-footer">
+        <button class="voice-btn" onclick="event.stopPropagation(); speakCurrent(3)">🔊 Голос</button>
+        <div class="dialogue-arrow" id="arrow3">▼</div>
+      </div>
+    </div>
+
+    <div class="lock-box">
+      <div class="lock-title">🔒 Введи код со второй снежинки:</div>
+      <div class="code-row">
+        <input type="text" class="code-input" id="code-3" placeholder="Код" autocomplete="off" onkeydown="if(event.key==='Enter') checkCode(3)">
+        <button class="unlock-btn" onclick="checkCode(3)">Открыть 🔓</button>
+      </div>
+      <div class="code-msg" id="msg-3"></div>
+    </div>
+  </div>
+
+  <!-- Шаг 4: Испытание 3 (Праздник) -->
+  <div class="scene" data-step="4">
+    <div class="scene-visual">
+      <img src="img/panel4.jpg" alt="Праздник" onerror="tryJpeg(this)">
+      <div class="hotspot" style="left:42%; top:62%;" onclick="hitHotspot(this, 4, true)" title="Мандарин/Ёлка"></div>
+      <div class="hotspot" style="left:74%; top:45%;" onclick="hitHotspot(this, 4, false)" title="Шарф"></div>
+    </div>
+
+    <div class="choice-row">
+      <button class="choice-chip" onclick="chooseItem(this, 4, false)">🔦 Фонарик</button>
+      <button class="choice-chip" onclick="chooseItem(this, 4, false)">🧣 Шарф</button>
+      <button class="choice-chip" onclick="chooseItem(this, 4, true)">🍊 Мандарин / Ёлка</button>
+    </div>
+
+    <div class="dialogue-box" id="dlg4" onclick="finishOrAdvanceDlg(4)">
+      <div class="dialogue-header">
+        <div class="avatar">🎅</div>
+        <div class="speaker-name">Дед Мороз</div>
+      </div>
+      <div class="dialogue-text" id="txt4"></div>
+      <div class="dialogue-footer">
+        <button class="voice-btn" onclick="event.stopPropagation(); speakCurrent(4)">🔊 Голос</button>
+        <div class="dialogue-arrow" id="arrow4">▼</div>
+      </div>
+    </div>
+
+    <div class="lock-box">
+      <div class="lock-title">🔒 Введи код с третьей снежинки:</div>
+      <div class="code-row">
+        <input type="text" class="code-input" id="code-4" placeholder="Код" autocomplete="off" onkeydown="if(event.key==='Enter') checkCode(4)">
+        <button class="unlock-btn" onclick="checkCode(4)">Открыть 🔓</button>
+      </div>
+      <div class="code-msg" id="msg-4"></div>
+    </div>
+  </div>
+
+  <!-- Шаг 5: Финал -->
+  <div class="scene" data-step="5">
+    <div class="final-box">
+      <div class="scene-visual">
+        <img src="img/panel5.jpg" alt="Подарок" onerror="tryJpeg(this)">
+      </div>
+      <div class="dialogue-box" id="dlg5" onclick="finishOrAdvanceDlg(5)">
+        <div class="dialogue-header">
+          <div class="avatar">🎅</div>
+          <div class="speaker-name">Дед Мороз</div>
+        </div>
+        <div class="dialogue-text" id="txt5"></div>
+        <div class="dialogue-footer">
+          <button class="voice-btn" onclick="event.stopPropagation(); speakCurrent(5)">🔊 Голос</button>
+          <div class="dialogue-arrow" id="arrow5">▼</div>
+        </div>
+      </div>
+
+      <div class="bday-wrap" id="bdayWrap">
+        <div class="bday-title" id="bdayTitle"></div>
+      </div>
+
+      <button class="action-btn" onclick="openGift()">Открыть сюрприз 🎁</button>
+      <div class="secret" id="secretMsg">
+        🎄 С Новым годом, Никита! 🎄<br><br>
+        Ты — герой этой истории. И она только начинается ✨
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= ШТОРКА ПЕРЕХОДА ================= -->
+<div class="transition-curtain" id="curtain">
+  <div class="transition-spinner">❄</div>
+  <div class="transition-text" id="curtainText">Поиск следующей подсказки...</div>
+</div>
+
+<script>
+  // ======================================================
+  // КОНФИГ
+  // ======================================================
+  const stepCodes = {
+    2: ['111', 'свет'],
+    3: ['222', 'тепло'],
+    4: ['333', 'елка', 'мандарин', 'праздник']
+  };
+
+  const dialogueTexts = {
+    1: 'Здравствуй, Никита! Пишет тебе Дед Мороз. Прямо перед праздником я потерял свой волшебный посох. Но у меня есть отличный помощник — это ты! Ты готов пройти три испытания и найти подарок?',
+    2: 'Испытание первое. Найди то, что светит в темноте и помогает видеть дорогу. Нажми на картинке или выбери предмет, а потом введи код со снежинки!',
+    3: 'Испытание второе. Ты справился! Теперь найди то, что согревает в зимний холод. Ищи шарф или варежки, а затем введи второй код!',
+    4: 'Испытание третье. Пахнет праздником! Найди то, что пахнет мандаринами и Новым годом. Загляни к ёлке или фруктам, и введи последний код!',
+    5: 'Никита, ты справился! Ты — настоящий юный помощник Деда Мороза. Твой подарок ждёт тебя [место]. Нажми на кнопку ниже!'
+  };
+
+  const voiceFiles = {
+    1: 'audio/Step1.mp3',
+    2: 'audio/Step2.mp3',
+    3: 'audio/Step3.mp3',
+    4: 'audio/Step4.mp3',
+    5: 'audio/Step5.mp3'
+  };
+
+  // ======================================================
+  // WEB AUDIO API — игровые звуки без файлов
+  // ======================================================
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (A) audioCtx = new A();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, dur, type = 'sine', vol = 0.1) {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+
+  function soundBeep() { playTone(620 + Math.random()*80, 0.045, 'square', 0.03); }
+  function soundClick() { playTone(440, 0.08, 'sine', 0.08); }
+  function soundSuccess() {
+    [523.25, 659.25, 783.99].forEach((f, i) => {
+      setTimeout(() => playTone(f, 0.25, 'sine', 0.12), i * 110);
+    });
+  }
+  function soundError() {
+    playTone(200, 0.15, 'sawtooth', 0.1);
+    setTimeout(() => playTone(150, 0.2, 'sawtooth', 0.1), 130);
+  }
+  function soundUnlock() {
+    [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => playTone(f, 0.22, 'triangle', 0.12), i * 90);
+    });
+  }
+
+  // ======================================================
+  // МУЗЫКА ФОНА
+  // ======================================================
+  const bgMusic = document.getElementById('bg-music');
+  const BASE_VOL = 0.35;
+  let isMusicOn = false;
+  let startStep = 0;
+
+  if (bgMusic) bgMusic.volume = BASE_VOL;
+
+  function updateMusicBtn() {
+    const btn = document.getElementById('musicBtn');
+    if (!btn) return;
+    if (isMusicOn && bgMusic && !bgMusic.paused) {
+      btn.textContent = '🎵';
+      btn.classList.add('playing');
+    } else {
+      btn.textContent = '🔇';
+      btn.classList.remove('playing');
+    }
+  }
+
+  function toggleMusic() {
+    soundClick();
+    if (!bgMusic) return;
+    if (bgMusic.paused) {
+      bgMusic.volume = BASE_VOL;
+      bgMusic.play().then(() => {
+        isMusicOn = true;
+        updateMusicBtn();
+      }).catch(() => {
+        isMusicOn = false;
+        updateMusicBtn();
+      });
+    } else {
+      bgMusic.pause();
+      isMusicOn = false;
+      updateMusicBtn();
+    }
+  }
+
+  function duckMusic() {
+    if (isMusicOn && bgMusic && !bgMusic.paused) bgMusic.volume = 0.06;
+  }
+  function unduckMusic() {
+    if (isMusicOn && bgMusic && !bgMusic.paused) bgMusic.volume = BASE_VOL;
+  }
+
+  // ======================================================
+  // ДВУХЭТАПНАЯ КНОПКА СТАРТА
+  // ======================================================
+  function handleStartClick() {
+    soundClick();
+    if (startStep === 0) {
+      if (bgMusic && bgMusic.paused) {
+        bgMusic.volume = BASE_VOL;
+        bgMusic.play().then(() => {
+          isMusicOn = true;
+          updateMusicBtn();
+        }).catch(() => {});
+      }
+      startStep = 1;
+      document.getElementById('startBtn').textContent = 'Начать квест ❄️';
+      const hint = document.getElementById('pressHint');
+      hint.textContent = '🎵 Музыка включена!';
+      hint.classList.add('done');
+    } else {
+      startGame();
+    }
+  }
+
+  function startGame() {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('hud').style.display = 'flex';
+    updateHud(1);
+    activateScene(1);
+  }
+
+  // ======================================================
+  // ПЕРЕХОД МЕЖДУ СЦЕНАМИ + ШТОРКА
+  // ======================================================
+  let activeStep = 1;
+
+  function activateScene(step) {
+    activeStep = step;
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    const scene = document.querySelector(`.scene[data-step="${step}"]`);
+    if (!scene) return;
+    scene.classList.add('active');
+    updateHud(step);
+
+    const textEl = document.getElementById(`txt${step}`);
+    const arrowEl = document.getElementById(`arrow${step}`);
+    if (textEl) {
+      typewriter(textEl, dialogueTexts[step], arrowEl);
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function nextScene(fromStep) {
+    soundClick();
+    const next = fromStep + 1;
+    if (next > 5) return;
+
+    const curtain = document.getElementById('curtain');
+    const curtainText = document.getElementById('curtainText');
+    const labels = {
+      2: 'Поиск первой подсказки...',
+      3: 'Поиск второй подсказки...',
+      4: 'Поиск третьей подсказки...',
+      5: 'Финал квеста...'
+    };
+    curtainText.textContent = labels[next] || 'Загрузка...';
+    curtain.classList.add('show');
+
+    setTimeout(() => {
+      activateScene(next);
+      curtain.classList.remove('show');
+    }, 650);
+  }
+
+  function updateHud(step) {
+    const hud = document.getElementById('hudProgress');
+    if (!hud) return;
+    const missionMap = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 3 };
+    if (step === 1) hud.textContent = 'Шаг 1 / 5';
+    else if (step === 5) hud.textContent = 'Финал 🎉';
+    else hud.textContent = `Испытание ${missionMap[step]} / 3`;
+  }
+
+  // ======================================================
+  // ПЕЧАТАЮЩИЙСЯ ТЕКСТ (RPG)
+  // ======================================================
+  const typingState = {};
+
+  function typewriter(el, text, arrowEl) {
+    if (!el) return;
+    const step = el.id.replace('txt', '');
+    if (typingState[step] && typingState[step].timer) {
+      clearInterval(typingState[step].timer);
+    }
+
+    el.textContent = '';
+    if (arrowEl) arrowEl.style.opacity = '0.2';
+
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i < text.length) {
+        el.textContent += text[i];
+        if (i % 3 === 0 && text[i] !== ' ') soundBeep();
+        i++;
+      } else {
+        clearInterval(timer);
+        if (arrowEl) arrowEl.style.opacity = '1';
+      }
+    }, 26);
+
+    typingState[step] = { timer, fullText: text, done: false };
+  }
+
+  function finishOrAdvanceDlg(step) {
+    const textEl = document.getElementById(`txt${step}`);
+    const arrowEl = document.getElementById(`arrow${step}`);
+    const st = typingState[step];
+    if (!textEl || !st) return;
+
+    if (textEl.textContent.length < st.fullText.length) {
+      clearInterval(st.timer);
+      textEl.textContent = st.fullText;
+      if (arrowEl) arrowEl.style.opacity = '1';
+      soundClick();
+    }
+  }
+
+  // ======================================================
+  // ГОЛОС ДЕДА МОРОЗА
+  // ======================================================
+  let currentAudio = null;
+
+  function speakCurrent(step) {
+    soundClick();
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+      currentAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    duckMusic();
+
+    const audio = new Audio(voiceFiles[step]);
+    audio.preload = 'auto';
+    currentAudio = audio;
+
+    let fallbackTimer = setTimeout(() => {
+      if (audio.paused && audio.currentTime === 0) fallbackSpeak(step);
+    }, 3500);
+
+    audio.addEventListener('playing', () => clearTimeout(fallbackTimer));
+    audio.addEventListener('ended', unduckMusic);
+    audio.addEventListener('pause', unduckMusic);
+    audio.addEventListener('error', () => {
+      clearTimeout(fallbackTimer);
+      fallbackSpeak(step);
+    });
+
+    audio.play().catch(() => {
+      clearTimeout(fallbackTimer);
+      fallbackSpeak(step);
+    });
+  }
+
+  function fallbackSpeak(step) {
+    if (!('speechSynthesis' in window)) { unduckMusic(); return; }
+    const utter = new SpeechSynthesisUtterance(dialogueTexts[step]);
+    utter.lang = 'ru-RU';
+    utter.rate = 0.88;
+    utter.pitch = 0.55;
+    const voices = window.speechSynthesis.getVoices();
+    const ru = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+    const male = ru.find(v => /male|муж|pavel|dmitry|yuri|aidar|ermil|филипп/i.test(v.name));
+    if (male) utter.voice = male;
+    utter.onend = unduckMusic;
+    utter.onerror = unduckMusic;
+    window.speechSynthesis.speak(utter);
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  // ======================================================
+  // HOTSPOTS И ВЫБОР ПРЕДМЕТОВ
+  // ======================================================
+  function hitHotspot(el, step, isCorrect) {
+    if (isCorrect) {
+      el.classList.add('found');
+      soundSuccess();
+      spawnSparklesAt(el);
+      const msgEl = document.getElementById(`msg-${step}`);
+      if (msgEl && !msgEl.classList.contains('ok')) {
+        msgEl.textContent = '✨ Предмет найден! Теперь введи код со снежинки.';
+        msgEl.classList.add('ok');
+      }
+    } else {
+      el.classList.remove('wrong');
+      void el.offsetWidth;
+      el.classList.add('wrong');
+      soundError();
+      const msgEl = document.getElementById(`msg-${step}`);
+      if (msgEl && !msgEl.classList.contains('ok')) {
+        msgEl.textContent = '❌ Это не тот предмет. Ищи то, что описано в задании!';
+      }
+    }
+  }
+
+  function chooseItem(btn, step, isCorrect) {
+    if (isCorrect) {
+      btn.classList.add('correct');
+      soundSuccess();
+      spawnSparklesAt(btn);
+      const msgEl = document.getElementById(`msg-${step}`);
+      if (msgEl && !msgEl.classList.contains('ok')) {
+        msgEl.textContent = '✨ Верно! Теперь найди снежинку и введи код.';
+        msgEl.classList.add('ok');
+      }
+    } else {
+      btn.classList.remove('wrong-chip');
+      void btn.offsetWidth;
+      btn.classList.add('wrong-chip');
+      soundError();
+      const msgEl = document.getElementById(`msg-${step}`);
+      if (msgEl && !msgEl.classList.contains('ok')) {
+        msgEl.textContent = '❌ Не то! Подумай ещё.';
+      }
+    }
+  }
+
+  function spawnSparklesAt(el) {
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div');
+      s.className = 'spark';
+      s.textContent = ['✨','⭐','💫','🌟'][Math.floor(Math.random()*4)];
+      s.style.position = 'fixed';
+      s.style.left = cx + 'px';
+      s.style.top = cy + 'px';
+      s.style.setProperty('--dx', (Math.random()*110 - 55) + 'px');
+      s.style.setProperty('--dy', (Math.random()*-90 - 10) + 'px');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1700);
+    }
+  }
+
+  // ======================================================
+  // ПРОВЕРКА КОДА
+  // ======================================================
+  function normalize(s) {
+    return s.trim().toLowerCase().replace(/ё/g, 'е');
+  }
+
+  function checkCode(step) {
+    const input = document.getElementById(`code-${step}`);
+    const msg = document.getElementById(`msg-${step}`);
+    if (!input || !msg) return;
+
+    const val = input.value.trim();
+    if (!val) {
+      msg.textContent = 'Сначала введи код со снежинки!';
+      msg.classList.remove('ok');
+      input.classList.add('error');
+      soundError();
+      setTimeout(() => input.classList.remove('error'), 450);
+      return;
+    }
+
+    const valid = stepCodes[step].map(normalize);
+    if (valid.includes(normalize(val))) {
+      input.classList.remove('error');
+      input.classList.add('success');
+      input.disabled = true;
+      msg.textContent = '✅ Код верный! Снежинка в инвентаре!';
+      msg.classList.add('ok');
+
+      soundUnlock();
+      spawnSparklesAt(input);
+      fillInventory(step - 1); // шаг 2 -> снежинка 1, шаг 3 -> 2, шаг 4 -> 3
+
+      setTimeout(() => {
+        nextScene(step);
+      }, 950);
+    } else {
+      input.classList.add('error');
+      msg.textContent = '❌ Неверный код. Посмотри внимательно на снежинку!';
+      msg.classList.remove('ok');
+      soundError();
+      setTimeout(() => input.classList.remove('error'), 450);
+    }
+  }
+
+  function fillInventory(slotNum) {
+    const el = document.getElementById(`inv${slotNum}`);
+    if (el) {
+      el.classList.add('filled');
+      el.textContent = '❄️';
+    }
+  }
+
+  // ======================================================
+  // ФИНАЛ
+  // ======================================================
+  function openGift() {
+    soundUnlock();
+    const wrap = document.getElementById('bdayWrap');
+    const msg = document.getElementById('secretMsg');
+    wrap.classList.add('show');
+    msg.classList.add('show');
+
+    typeTitle('С Новым годом, Никита!');
+    setTimeout(() => spawnFinalSparks(), 400);
+    for (let i = 0; i < 25; i++) {
+      setTimeout(() => spawnFallingGift(), i * 65);
+    }
+  }
+
+  function typeTitle(text) {
+    const el = document.getElementById('bdayTitle');
+    el.innerHTML = '';
+    [...text].forEach((ch, i) => {
+      const sp = document.createElement('span');
+      sp.textContent = ch === ' ' ? '\u00A0' : ch;
+      sp.style.animationDelay = (i * 0.05) + 's';
+      el.appendChild(sp);
+    });
+  }
+
+  function spawnFinalSparks() {
+    const wrap = document.getElementById('bdayWrap');
+    const rect = wrap.getBoundingClientRect();
+    for (let i = 0; i < 16; i++) {
+      const s = document.createElement('div');
+      s.className = 'spark';
+      s.textContent = ['✨','⭐','💫','🌟'][Math.floor(Math.random()*4)];
+      s.style.left = (rect.width / 2) + 'px';
+      s.style.top = (rect.height / 2) + 'px';
+      s.style.setProperty('--dx', (Math.random()*140 - 70) + 'px');
+      s.style.setProperty('--dy', (Math.random()*-120 - 10) + 'px');
+      wrap.appendChild(s);
+      setTimeout(() => s.remove(), 1700);
+    }
+  }
+
+  function spawnFallingGift() {
+    const el = document.createElement('div');
+    el.className = 'heart-front';
+    el.textContent = ['❄','✨','🎁','🎄','⭐','🎅'][Math.floor(Math.random()*6)];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.fontSize = (16 + Math.random()*14) + 'px';
+    el.style.animationDuration = (4 + Math.random()*4) + 's';
+    el.style.setProperty('--drift', (Math.random()*110 - 55) + 'px');
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 9000);
+  }
+
+  // ======================================================
+  // ПОДДЕРЖКА .JPEG
+  // ======================================================
+  function tryJpeg(img) {
+    if (!img.dataset.tried) {
+      img.dataset.tried = '1';
+      img.src = img.src.replace(/\.jpg$/i, '.jpeg');
+    } else {
+      img.classList.add('hidden');
+    }
+  }
+
+  // ======================================================
+  // ДВУХСЛОЙНЫЙ СНЕГ
+  // ======================================================
+  function spawnParticle(layer, immediate = false) {
+    const el = document.createElement('div');
+    const r = Math.random();
+    if (r > 0.7) {
+      el.className = layer === 'front' ? 'snow-front' : 'snow-back';
+      el.textContent = '❄';
+      el.style.fontSize = (layer === 'front' ? 16 + Math.random()*16 : 8 + Math.random()*9) + 'px';
+    } else if (r > 0.42) {
+      el.className = layer === 'front' ? 'snow-front' : 'snow-back';
+      el.textContent = '✨';
+      el.style.fontSize = (layer === 'front' ? 14 + Math.random()*12 : 8 + Math.random()*7) + 'px';
+    } else {
+      el.className = layer === 'front' ? 'heart-front' : 'heart-back';
+      el.textContent = ['⭐','🎄','🎁'][Math.floor(Math.random()*3)];
+      el.style.fontSize = (layer === 'front' ? 15 + Math.random()*10 : 9 + Math.random()*7) + 'px';
+    }
+
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.setProperty('--drift', (Math.random()*110 - 55) + 'px');
+    const duration = layer === 'front' ? 9 + Math.random()*5 : 6 + Math.random()*5;
+    el.style.animationDuration = duration + 's';
+    el.style.animationDelay = immediate
+      ? (-Math.random() * duration) + 's'
+      : (Math.random() * 1.2) + 's';
+
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), (duration + 2.5) * 1000);
+  }
+
+  for (let i = 0; i < 16; i++) spawnParticle('back', true);
+  for (let i = 0; i < 7; i++) spawnParticle('front', true);
+
+  setInterval(() => {
+    spawnParticle('back');
+    spawnParticle('back');
+    if (Math.random() > 0.45) spawnParticle('front');
+  }, 520);
+</script>
+</body>
+</html>
