@@ -227,8 +227,8 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    background: radial-gradient(circle, rgba(255,215,0,0.35) 0%, rgba(255,215,0,0) 70%);
-    border: 2px dashed rgba(255, 215, 0, 0.75);
+    background: radial-gradient(circle, rgba(255,215,0,0.32) 0%, rgba(255,215,0,0) 70%);
+    border: 2px dashed rgba(255, 215, 0, 0.7);
     animation: hotspotPulse 1.8s infinite;
     z-index: 4;
   }
@@ -245,6 +245,16 @@
     animation: shakeSpot 0.4s;
     border-color: #ff5252;
   }
+  .hotspot.hint-glow {
+    border: 3px solid #ffd700;
+    background: radial-gradient(circle, rgba(255,215,0,0.7) 0%, rgba(255,215,0,0) 72%);
+    box-shadow: 0 0 24px #ffd700;
+    animation: hintPulse 0.9s infinite;
+  }
+  @keyframes hintPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.28); }
+  }
   @keyframes shakeSpot {
     0%, 100% { transform: translate(-50%, -50%); }
     25% { transform: translate(calc(-50% - 8px), -50%); }
@@ -255,7 +265,7 @@
   .choice-row {
     display: flex;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     flex-wrap: wrap;
     justify-content: center;
   }
@@ -281,6 +291,54 @@
   .choice-chip.wrong-chip {
     animation: shakeSpot 0.4s;
     border-color: #ff5252;
+  }
+
+  /* ================= Подсказка (кнопка + блок) ================= */
+  .hint-row {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0;
+  }
+  .hint-btn {
+    background: linear-gradient(135deg, #ffb300, #ff8f00);
+    color: #1a1200;
+    border: none;
+    border-radius: 24px;
+    padding: 9px 20px;
+    font-size: 0.9em;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255, 179, 0, 0.5);
+    font-family: inherit;
+    margin: 0;
+    transition: transform 0.2s;
+  }
+  .hint-btn:active { transform: scale(0.95); }
+
+  .hint-box {
+    display: none;
+    margin-top: 8px;
+    background: #fff8e1;
+    color: #4e342e;
+    border-left: 4px solid #ffb300;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.9em;
+    line-height: 1.45;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    animation: fadeIn 0.4s;
+  }
+  .hint-box.show { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: none; }
+  }
+  .hint-spoiler {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(78, 52, 46, 0.25);
+    font-size: 0.92em;
+    color: #b71c1c;
   }
 
   /* ================= RPG Диалоговое окно ================= */
@@ -631,7 +689,7 @@
   <div class="scene" data-step="2">
     <div class="scene-visual">
       <img src="img/panel2.jpg" alt="Свет" onerror="tryJpeg(this)">
-      <div class="hotspot" style="left:40%; top:79%;" onclick="hitHotspot(this, 2, true)" title="Фонарик"></div>
+      <div class="hotspot" data-correct="true" style="left:40%; top:79%;" onclick="hitHotspot(this, 2, true)" title="Фонарик"></div>
       <div class="hotspot" style="left:60%; top:70%;" onclick="hitHotspot(this, 2, false)" title="Шарф"></div>
     </div>
 
@@ -639,6 +697,14 @@
       <button class="choice-chip" onclick="chooseItem(this, 2, false)">🧣 Шарф</button>
       <button class="choice-chip" onclick="chooseItem(this, 2, true)">🔦 Фонарик / Гирлянда</button>
       <button class="choice-chip" onclick="chooseItem(this, 2, false)">🍊 Мандарин</button>
+    </div>
+
+    <div class="hint-row">
+      <button class="hint-btn" onclick="toggleHint(2, this)">💡 Подсказка</button>
+    </div>
+    <div class="hint-box" id="hint-2">
+      🔦 Загляни туда, где лежат фонарики или гирлянды! Найди там бумажную снежинку и введи код с неё.
+      <div class="hint-spoiler">Если снежинка потерялась — код: <strong>111</strong> (или слово «СВЕТ»).</div>
     </div>
 
     <div class="dialogue-box" id="dlg2" onclick="finishOrAdvanceDlg(2)">
@@ -667,7 +733,7 @@
   <div class="scene" data-step="3">
     <div class="scene-visual">
       <img src="img/panel3.jpg" alt="Тепло" onerror="tryJpeg(this)">
-      <div class="hotspot" style="left:50%; top:70%;" onclick="hitHotspot(this, 3, true)" title="Шарф"></div>
+      <div class="hotspot" data-correct="true" style="left:50%; top:70%;" onclick="hitHotspot(this, 3, true)" title="Шарф"></div>
       <div class="hotspot" style="left:76%; top:38%;" onclick="hitHotspot(this, 3, false)" title="Фонарик"></div>
     </div>
 
@@ -675,6 +741,14 @@
       <button class="choice-chip" onclick="chooseItem(this, 3, false)">🔦 Фонарик</button>
       <button class="choice-chip" onclick="chooseItem(this, 3, true)">🧣 Шарф / Варежки</button>
       <button class="choice-chip" onclick="chooseItem(this, 3, false)">🍊 Мандарин</button>
+    </div>
+
+    <div class="hint-row">
+      <button class="hint-btn" onclick="toggleHint(3, this)">💡 Подсказка</button>
+    </div>
+    <div class="hint-box" id="hint-3">
+      🧣 Загляни в шкаф, где висят шарфы и варежки! Там спрятан следующий код.
+      <div class="hint-spoiler">Если снежинка потерялась — код: <strong>222</strong> (или слово «ТЕПЛО»).</div>
     </div>
 
     <div class="dialogue-box" id="dlg3" onclick="finishOrAdvanceDlg(3)">
@@ -703,7 +777,7 @@
   <div class="scene" data-step="4">
     <div class="scene-visual">
       <img src="img/panel4.jpg" alt="Праздник" onerror="tryJpeg(this)">
-      <div class="hotspot" style="left:25%; top:85%;" onclick="hitHotspot(this, 4, true)" title="Мандарин/Ёлка"></div>
+      <div class="hotspot" data-correct="true" style="left:25%; top:85%;" onclick="hitHotspot(this, 4, true)" title="Мандарин/Ёлка"></div>
       <div class="hotspot" style="left:74%; top:35%;" onclick="hitHotspot(this, 4, false)" title="Шарф"></div>
     </div>
 
@@ -711,6 +785,14 @@
       <button class="choice-chip" onclick="chooseItem(this, 4, false)">🔦 Фонарик</button>
       <button class="choice-chip" onclick="chooseItem(this, 4, false)">🧣 Шарф</button>
       <button class="choice-chip" onclick="chooseItem(this, 4, true)">🍊 Мандарин / Ёлка</button>
+    </div>
+
+    <div class="hint-row">
+      <button class="hint-btn" onclick="toggleHint(4, this)">💡 Подсказка</button>
+    </div>
+    <div class="hint-box" id="hint-4">
+      🍊 Загляни туда, где лежат мандарины или стоит ёлка! Там последний код.
+      <div class="hint-spoiler">Если снежинка потерялась — код: <strong>333</strong> (или слово «ЁЛКА», «МАНДАРИН»).</div>
     </div>
 
     <div class="dialogue-box" id="dlg4" onclick="finishOrAdvanceDlg(4)">
@@ -1021,6 +1103,37 @@
   }
 
   // ======================================================
+  // ПОДСКАЗКИ (КНОПКА + ПОДСВЕТКА ПРЕДМЕТА)
+  // ======================================================
+  function toggleHint(step, btn) {
+    soundClick();
+    const box = document.getElementById(`hint-${step}`);
+    if (!box) return;
+
+    const willShow = !box.classList.contains('show');
+    box.classList.toggle('show', willShow);
+    btn.textContent = willShow ? '🙈 Скрыть подсказку' : '💡 Подсказка';
+
+    const scene = document.querySelector(`.scene[data-step="${step}"]`);
+    if (!scene) return;
+    const correctSpot = scene.querySelector('.hotspot[data-correct="true"]');
+
+    if (willShow) {
+      if (correctSpot) {
+        correctSpot.classList.add('hint-glow');
+        spawnSparklesAt(correctSpot);
+      }
+      const msgEl = document.getElementById(`msg-${step}`);
+      if (msgEl && !msgEl.classList.contains('ok')) {
+        msgEl.textContent = '💡 Подсказка открыта. Посмотри, куда указывает золотой кружок!';
+        msgEl.classList.add('ok');
+      }
+    } else {
+      if (correctSpot) correctSpot.classList.remove('hint-glow');
+    }
+  }
+
+  // ======================================================
   // ГОЛОС ДЕДА МОРОЗА
   // ======================================================
   let currentAudio = null;
@@ -1083,6 +1196,7 @@
   function hitHotspot(el, step, isCorrect) {
     if (isCorrect) {
       el.classList.add('found');
+      el.classList.remove('hint-glow');
       soundSuccess();
       spawnSparklesAt(el);
       const msgEl = document.getElementById(`msg-${step}`);
@@ -1097,7 +1211,7 @@
       soundError();
       const msgEl = document.getElementById(`msg-${step}`);
       if (msgEl && !msgEl.classList.contains('ok')) {
-        msgEl.textContent = '❌ Это не тот предмет. Ищи то, что описано в задании!';
+        msgEl.textContent = '❌ Это не тот предмет. Нажми «💡 Подсказка», если нужна помощь!';
       }
     }
   }
@@ -1119,7 +1233,7 @@
       soundError();
       const msgEl = document.getElementById(`msg-${step}`);
       if (msgEl && !msgEl.classList.contains('ok')) {
-        msgEl.textContent = '❌ Не то! Подумай ещё.';
+        msgEl.textContent = '❌ Не то! Попробуй ещё или нажми «💡 Подсказка».';
       }
     }
   }
@@ -1174,14 +1288,14 @@
 
       soundUnlock();
       spawnSparklesAt(input);
-      fillInventory(step - 1); // шаг 2 -> снежинка 1, шаг 3 -> 2, шаг 4 -> 3
+      fillInventory(step - 1);
 
       setTimeout(() => {
         nextScene(step);
       }, 950);
     } else {
       input.classList.add('error');
-      msg.textContent = '❌ Неверный код. Посмотри внимательно на снежинку!';
+      msg.textContent = '❌ Неверный код. Посмотри внимательно на снежинку или нажми «💡 Подсказка»!';
       msg.classList.remove('ok');
       soundError();
       setTimeout(() => input.classList.remove('error'), 450);
